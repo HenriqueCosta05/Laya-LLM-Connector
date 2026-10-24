@@ -1,7 +1,7 @@
 {
   "hooks": {
     "UserPromptSubmit": [
-      {"hooks": [{"type": "command", "command": "uv run --quiet --script bin/laya_hook.py", "timeout": 5}]}
+      {"hooks": [{"type": "command", "command": "uv run --quiet --script \"$CLAUDE_PROJECT_DIR/bin/laya_hook.py\"", "timeout": 5}]}
     ]
   }
 }

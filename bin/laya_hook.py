@@ -2,8 +2,10 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Claude Code UserPromptSubmit hook. Never fails: any error means no output."""
+"""Claude Code UserPromptSubmit hook. Never fails: any error means no output.
+--global marks the user-scope install: it stays quiet inside this repo, whose project hook already runs."""
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -12,6 +14,12 @@ sys.path.insert(0, str(ROOT / "src"))
 
 
 def main() -> int:
+    if "--global" in sys.argv[1:] and os.environ.get("CLAUDE_PROJECT_DIR"):
+        try:
+            if Path(os.environ["CLAUDE_PROJECT_DIR"]).resolve() == ROOT:
+                return 0
+        except OSError:
+            pass
     try:
         from laya_connector import config
         from laya_connector.client import DaemonClient

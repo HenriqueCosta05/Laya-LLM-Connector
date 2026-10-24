@@ -31,6 +31,15 @@ def test_classify_paths_reads_files_locally(cfg, fake_daemon, schemas):
     assert fake_daemon.requests[0][3]["states"] == [{"item": "fix bug"}]
 
 
+def test_classify_paths_resolve_against_given_root(cfg, fake_daemon, schemas, tmp_path):
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "b.txt").write_text("fix bug", encoding="utf-8")
+    fake_daemon.responder = batch_responder(lambda s: A.choice({"fix": 0.9, "feat": 0.1}))
+    out = tools.classify(cfg, client(fake_daemon), schemas, "commit_type", paths=["*.txt"], root=project)
+    assert out == "commit_type n=1 low=0\nb.txt fix .90"
+
+
 def test_classify_chunks_batches_of_64(make_cfg, fake_daemon, schemas):
     cfg = make_cfg(mcp_max_items=200)
     fake_daemon.responder = batch_responder(lambda s: A.choice({"fix": 0.9, "feat": 0.1}))

@@ -1,6 +1,8 @@
 """Logic behind the three MCP tools; returns ready-to-send compact text."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from .client import DaemonClient, DaemonError
 from .config import Config
 from .format import claim_block, classify_block, filter_line, unavailable
@@ -48,14 +50,16 @@ def _inline(cfg: Config, entries: list, default_id) -> tuple[list[Item], int]:
 
 
 def _gather(cfg: Config, inline: list | None, paths: list[str] | None, lines: dict | None,
-            names: str) -> tuple[list[Item], int]:
+            names: str, root: Path | None = None) -> tuple[list[Item], int]:
+    """paths/lines resolve against root (the Claude Code project), defaulting to the connector root."""
+    root = root or cfg.root
     if sum(x is not None for x in (inline, paths, lines)) != 1:
         raise ToolInputError(f"pass exactly one of {names}")
     if inline is not None:
         return _inline(cfg, inline, str)
     if paths is not None:
-        return collect_paths(cfg.root, paths, cfg.mcp_max_items, cfg.mcp_item_chars)
-    return collect_lines(cfg.root, str(lines.get("file", "")), lines.get("from"), lines.get("to"),
+        return collect_paths(root, paths, cfg.mcp_max_items, cfg.mcp_item_chars)
+    return collect_lines(root, str(lines.get("file", "")), lines.get("from"), lines.get("to"),
                          cfg.mcp_max_items, cfg.mcp_item_chars)
 
 
@@ -77,12 +81,12 @@ def _unavailable(exc: DaemonError) -> str:
 
 
 def classify(cfg: Config, client: DaemonClient, schemas: dict[str, Schema], schema: str,
-             items: list[str] | None = None, paths: list[str] | None = None, lines: dict | None = None) -> str:
+             items: list[str] | None = None, paths: list[str] | None = None, lines: dict | None = None, root: Path | None = None) -> str:
     chosen = schemas.get(schema)
     if chosen is None or not chosen.classifiable:
         return _error(f"unknown schema '{schema}'; valid: {', '.join(classifiable_names(schemas))}")
     try:
-        gathered, skipped = _gather(cfg, items, paths, lines, "items, paths, lines")
+        gathered, skipped = _gather(cfg, items, paths, lines, "items, paths, lines", root)
     except (ToolInputError, PathError, TypeError, AttributeError, KeyError) as exc:
         return _error(str(exc))
     if not gathered:
@@ -99,12 +103,12 @@ def classify(cfg: Config, client: DaemonClient, schemas: dict[str, Schema], sche
 
 def filter_sources(cfg: Config, client: DaemonClient, schemas: dict[str, Schema], query: str,
                    sources: list[dict] | None = None, paths: list[str] | None = None,
-                   top_k: int | None = None, min_p: float = 0.5) -> str:
+                   top_k: int | None = None, min_p: float = 0.5, root: Path | None = None) -> str:
     schema = schemas.get("source_relevance")
     if schema is None:
         return _error("schema 'source_relevance' not loaded")
     try:
-        gathered, skipped = _gather(cfg, sources, paths, None, "sources, paths")
+        gathered, skipped = _gather(cfg, sources, paths, None, "sources, paths", root)
     except (ToolInputError, PathError, TypeError, AttributeError, KeyError) as exc:
         return _error(str(exc))
     try:
@@ -121,12 +125,13 @@ def filter_sources(cfg: Config, client: DaemonClient, schemas: dict[str, Schema]
 
 
 def check_claim(cfg: Config, client: DaemonClient, schemas: dict[str, Schema], claim: str,
-                passages: list[dict] | None = None, paths: list[str] | None = None) -> str:
+                passages: list[dict] | None = None, paths: list[str] | None = None,
+                root: Path | None = None) -> str:
     schema = schemas.get("claim_check")
     if schema is None:
         return _error("schema 'claim_check' not loaded")
     try:
-        gathered, skipped = _gather(cfg, passages, paths, None, "passages, paths")
+        gathered, skipped = _gather(cfg, passages, paths, None, "passages, paths", root)
     except (ToolInputError, PathError, TypeError, AttributeError, KeyError) as exc:
         return _error(str(exc))
     try:
