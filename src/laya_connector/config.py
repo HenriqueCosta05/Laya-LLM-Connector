@@ -18,12 +18,13 @@ SECRETS_FILE = "secrets.toml"
 class Config:
     root: Path
     daemon_url: str = "http://127.0.0.1:8000"
-    host: str = "0.0.0.0"
+    host: str = "127.0.0.1"
     port: int = 8000
     device: str = ""
     checkpoint: str = "multilingual"
     trusted_local: tuple[str, ...] = ()
     trust_wsl_gateway: bool = True
+    require_key: bool = True
     remote_key: str | None = None
     hook_timeout: float = 2.5
     hook_min_chars: int = 15
@@ -35,6 +36,8 @@ class Config:
     log_enabled: bool = True
     log_store_prompt: bool = True
     portal_port: int = 8765
+    portal_tailnet_host: str = ""
+    portal_allowed_users: tuple[str, ...] = ()
 
     @property
     def state_dir(self) -> Path:
@@ -65,6 +68,7 @@ _KEYS = {
     ("daemon", "checkpoint"): "checkpoint",
     ("daemon", "trusted_local"): "trusted_local",
     ("daemon", "trust_wsl_gateway"): "trust_wsl_gateway",
+    ("daemon", "require_key"): "require_key",
     ("hook", "timeout"): "hook_timeout",
     ("hook", "min_chars"): "hook_min_chars",
     ("hook", "max_chars"): "hook_max_chars",
@@ -75,6 +79,8 @@ _KEYS = {
     ("log", "enabled"): "log_enabled",
     ("log", "store_prompt"): "log_store_prompt",
     ("portal", "port"): "portal_port",
+    ("portal", "tailnet_host"): "portal_tailnet_host",
+    ("portal", "allowed_users"): "portal_allowed_users",
     ("secrets", "remote_key"): "remote_key",
 }
 _ENV = {
@@ -83,8 +89,9 @@ _ENV = {
     "LAYA_CONNECTOR_DEVICE": "device",
     "LAYA_CONNECTOR_LOG_ENABLED": "log_enabled",
     "LAYA_CONNECTOR_TRUST_WSL_GATEWAY": "trust_wsl_gateway",
+    "LAYA_CONNECTOR_REQUIRE_KEY": "require_key",
 }
-_BOOLS = {"log_enabled", "log_store_prompt", "trust_wsl_gateway"}
+_BOOLS = {"log_enabled", "log_store_prompt", "trust_wsl_gateway", "require_key"}
 
 
 def _read(path: Path) -> dict:
@@ -111,8 +118,9 @@ def load(root: Path, env: Mapping[str, str] | None = None) -> Config:
     for var, attr in _ENV.items():
         if env.get(var):
             values[attr] = _env_value(attr, env[var])
-    if "trusted_local" in values:
-        values["trusted_local"] = tuple(values["trusted_local"])
+    for attr in ("trusted_local", "portal_allowed_users"):
+        if attr in values:
+            values[attr] = tuple(values[attr])
     return Config(root=root, **values)
 
 

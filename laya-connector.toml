@@ -2,7 +2,8 @@
 
 [daemon]
 url = "http://127.0.0.1:8000"
-host = "0.0.0.0"
+host = "127.0.0.1"       # o tailscale serve só proxia para loopback; ver docs/superpowers/specs/2026-10-26-laya-acesso-remoto-design.md
+require_key = true       # autentica por bearer em toda requisição, ignorando o IP de origem
 port = 8000
 device = ""              # empty = automatic (CUDA -> MPS -> XPU -> CPU)
 checkpoint = "multilingual"
@@ -26,3 +27,5 @@ store_prompt = true
 
 [portal]
 port = 8765         # always bound to 127.0.0.1; see src/laya_connector/portal.py
+tailnet_host = ""   # ex. "laya.minha-tailnet.ts.net"; vazio = só loopback
+allowed_users = []  # valores de Tailscale-User-Login liberados pelo serve

@@ -51,3 +51,20 @@ def test_trust_wsl_gateway_default_and_overrides(tmp_path):
     write(tmp_path / config.LOCAL_FILE, "[daemon]\ntrust_wsl_gateway = false\n")
     assert config.load(tmp_path, env={}).trust_wsl_gateway is False
     assert config.load(tmp_path, env={"LAYA_CONNECTOR_TRUST_WSL_GATEWAY": "1"}).trust_wsl_gateway is True
+
+
+def test_require_key_defaults_true_and_overrides(tmp_path):
+    assert config.load(tmp_path, env={}).require_key is True
+    write(tmp_path / config.LOCAL_FILE, "[daemon]\nrequire_key = false\n")
+    assert config.load(tmp_path, env={}).require_key is False
+    assert config.load(tmp_path, env={"LAYA_CONNECTOR_REQUIRE_KEY": "1"}).require_key is True
+
+
+def test_portal_tailnet_keys(tmp_path):
+    cfg = config.load(tmp_path, env={})
+    assert cfg.portal_tailnet_host == "" and cfg.portal_allowed_users == ()
+    write(tmp_path / config.CONFIG_FILE,
+          '[portal]\ntailnet_host = "laya.tail-scale.ts.net"\nallowed_users = ["henri@example.com"]\n')
+    cfg = config.load(tmp_path, env={})
+    assert cfg.portal_tailnet_host == "laya.tail-scale.ts.net"
+    assert cfg.portal_allowed_users == ("henri@example.com",)
