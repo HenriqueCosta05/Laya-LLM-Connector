@@ -57,9 +57,9 @@ def call(middleware, ip, path="/v1/systemone", auth=None):
     return status, body, seen.get("called", False)
 
 
-def make(remote_key="k", gateway="172.20.0.1", extra=()):
+def make(remote_key="k", gateway="172.20.0.1", extra=(), require_key=False):
     nets = daemon.trusted_networks(extra, gateway)
-    return lambda app: daemon.OriginAuth(app, nets, remote_key)
+    return lambda app: daemon.OriginAuth(app, nets, remote_key, require_key)
 
 
 @pytest.mark.parametrize("ip", ["127.0.0.1", "127.8.9.10", "::1", "::ffff:127.0.0.1", "172.20.0.1"])
@@ -88,7 +88,7 @@ def test_remote_health_is_status_only():
 
 def trusted(ip, gateway, flag=True):
     nets = daemon.trusted_networks((), gateway, flag)
-    return call(lambda app: daemon.OriginAuth(app, nets, "k"), ip)[2]
+    return call(lambda app: daemon.OriginAuth(app, nets, "k", require_key=False), ip)[2]
 
 
 def test_gateway_outside_wsl_nat_range_not_trusted():
@@ -102,3 +102,26 @@ def test_gateway_not_trusted_when_flag_false():
 def test_gateway_in_wsl_nat_range_trusted_when_flag_true():
     assert trusted("172.24.0.1", "172.24.0.1") is True
     assert trusted("172.24.0.2", "172.24.0.1") is False
+
+
+@pytest.mark.parametrize("ip", ["127.0.0.1", "::1", "::ffff:127.0.0.1", "172.20.0.1", "100.101.102.103"])
+def test_require_key_ignores_source_ip(ip):
+    # Atrás do tailscale serve toda requisição chega de loopback, então posição de
+    # rede não pode mais valer como autenticação.
+    assert call(make(require_key=True), ip)[0] == 401
+    assert call(make(require_key=True), ip, auth="Bearer wrong")[0] == 401
+    assert call(make(require_key=True), ip, auth="Bearer k")[2] is True
+
+
+def test_require_key_still_answers_health_without_a_key():
+    status, body, called = call(make(require_key=True), "127.0.0.1", path="/health")
+    assert (status, json.loads(body), called) == (200, {"status": "ok"}, False)
+
+
+def test_check_bind_with_require_key():
+    daemon.check_bind("127.0.0.1", None, False)
+    daemon.check_bind("0.0.0.0", "k", True)
+    with pytest.raises(daemon.UnsafeBindError):
+        daemon.check_bind("0.0.0.0", "k", False)
+    with pytest.raises(daemon.UnsafeBindError):
+        daemon.check_bind("0.0.0.0", None, True)

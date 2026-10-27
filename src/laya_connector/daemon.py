@@ -64,10 +64,15 @@ class UnsafeBindError(RuntimeError):
     pass
 
 
-def check_bind(host: str, remote_key: str | None) -> None:
-    if not is_loopback_host(host) and not remote_key:
+def check_bind(host: str, remote_key: str | None, require_key: bool = True) -> None:
+    if is_loopback_host(host):
+        return
+    if not remote_key:
         raise UnsafeBindError(f"refusing to bind {host} without remote_key; run bin/laya_setup.py "
                               "or set daemon.host = \"127.0.0.1\"")
+    if not require_key:
+        raise UnsafeBindError(f"refusing to bind {host} with require_key = false; a reverse proxy would "
+                              "make every caller look local and skip the bearer check")
 
 
 async def _send_json(send, status: int, body: dict) -> None:
@@ -78,9 +83,11 @@ async def _send_json(send, status: int, body: dict) -> None:
 
 
 class OriginAuth:
-    def __init__(self, app, trusted, remote_key: str | None):
+    def __init__(self, app, trusted, remote_key: str | None, require_key: bool = True):
         self.app = app
-        self.trusted = list(trusted)
+        # Com require_key não há rede confiável: um proxy reverso (tailscale serve) faz
+        # toda requisição chegar de loopback, e o IP de origem perde qualquer sentido.
+        self.trusted = [] if require_key else list(trusted)
         self.expected = f"Bearer {remote_key}".encode("utf-8") if remote_key else None
 
     def _is_trusted(self, ip) -> bool:
@@ -120,7 +127,7 @@ def laya_env(cfg: config.Config) -> dict[str, str]:
 
 def main(root: Path) -> None:
     cfg = config.load(root)
-    check_bind(cfg.host, cfg.remote_key)
+    check_bind(cfg.host, cfg.remote_key, cfg.require_key)
     os.environ.pop("LAYA_API_KEY", None)
     os.environ.pop("LAYA_DEVICE", None)
     os.environ.update(laya_env(cfg))
@@ -128,7 +135,8 @@ def main(root: Path) -> None:
     import uvicorn
     from laya.serve import create_app
 
-    app = OriginAuth(create_app(), trusted_networks(cfg.trusted_local, detect_wsl_gateway(), cfg.trust_wsl_gateway), cfg.remote_key)
+    app = OriginAuth(create_app(), trusted_networks(cfg.trusted_local, detect_wsl_gateway(), cfg.trust_wsl_gateway),
+                     cfg.remote_key, cfg.require_key)
     uvicorn.run(app, host=cfg.host, port=cfg.port, log_level="info", proxy_headers=False)
 
 
