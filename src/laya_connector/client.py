@@ -51,7 +51,9 @@ class DaemonClient:
 
     def _headers(self) -> dict[str, str]:
         headers = {"content-type": "application/json"}
-        if self.remote_key and not is_loopback_url(self.url):
+        # Sempre, inclusive em loopback: com `require_key` o daemon não confia no IP de
+        # origem, e atrás do tailscale serve o IP de origem é sempre 127.0.0.1.
+        if self.remote_key:
             headers["authorization"] = f"Bearer {self.remote_key}"
         return headers
 

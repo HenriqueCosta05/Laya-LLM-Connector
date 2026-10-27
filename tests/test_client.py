@@ -26,9 +26,16 @@ def test_batch_and_health_paths(fake_daemon):
     assert [(r[0], r[1]) for r in fake_daemon.requests] == [("POST", "/v1/systemone/batch"), ("GET", "/health")]
 
 
-def test_key_not_sent_to_loopback_even_if_configured(fake_daemon):
+def test_key_is_sent_even_to_a_loopback_daemon(fake_daemon):
+    # Atrás de um proxy reverso o daemon não distingue local de remoto, então o
+    # cliente não pode decidir pela URL se manda a chave.
     DaemonClient(fake_daemon.url, remote_key="secret").health()
-    assert "authorization" not in fake_daemon.requests[0][2]
+    assert fake_daemon.requests[-1][2]["authorization"] == "Bearer secret"
+
+
+def test_no_authorization_header_without_a_key(fake_daemon):
+    DaemonClient(fake_daemon.url).health()
+    assert "authorization" not in fake_daemon.requests[-1][2]
 
 
 def test_key_sent_to_non_loopback(monkeypatch):
