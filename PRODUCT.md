@@ -26,8 +26,10 @@ Roda inteiramente local, fail-open (se o Laya não responde a tempo, o prompt se
 - Chamadas MCP não são registradas no log.
 
 ## Capabilities and Constraints
-- Dashboard de desempenho: HTML estático autocontido gerado por um script em `bin/`, lendo os JSONL. Sem servidor, sem dependências novas.
-- O dashboard pode exibir trechos de prompt, sempre já mascarados por `mask_secrets` e truncados.
+- Portal local: `bin/laya_portal.py` (Python stdlib) serve em `127.0.0.1` a API JSON de `contracts/*.schema.json` e o app web (`apps/web`, React + MUI). Nada escuta fora do loopback.
+- O portal pode exibir trechos de prompt, sempre já mascarados por `mask_secrets` e truncados.
+- O portal também faz perguntas livres ao Laya (`POST /api/ask`): um playground tipado sobre `/v1/systemone`, sem gravar nada, para testar perguntas antes de levá-las a um `schemas/*.json`.
+- Contratos e design tokens são gerados (`bin/laya_contracts.py`) a partir de `contracts/` e deste `DESIGN.md`; regras de apresentação compartilhadas ficam em `packages/contracts`.
 - Interface e mensagens em pt-BR; identificadores e rótulos técnicos em inglês, como no código.
 - Testes rodam sem modelo e sem rede (`uv run pytest`).
 
@@ -39,4 +41,4 @@ Roda inteiramente local, fail-open (se o Laya não responde a tempo, o prompt se
 1. O hook nunca pode atrasar o usuário: latência e `fail_open` são as métricas que mais importam.
 2. Privacidade por padrão: segredos nunca saem mascarados de forma incompleta, e texto de prompt só aparece truncado.
 3. Dicas, não ordens: confiança baixa é mostrada como tal, nunca escondida.
-4. Tudo local e sem dependências novas.
+4. Tudo local. O núcleo Python segue sem dependências; Node só entra para construir o portal.

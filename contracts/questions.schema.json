@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AskRequest",
+  "description": "POST /api/ask: a state and the typed questions to ask Laya about it. The portal adds the model.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["state", "questions"],
+  "properties": {
+    "state": {"type": ["string", "object", "array"],
+              "description": "Text, a JSON object, or a list of conversation turns (Laya's three state forms)."},
+    "questions": {"type": "object", "additionalProperties": {"$ref": "#/$defs/Question"},
+                  "minProperties": 1, "maxProperties": 64, "description": "Question id -> question."},
+    "thresholds": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1},
+                   "description": "Answers below this confidence are flagged low. Default 0.5 per question."}
+  },
+  "$defs": {
+    "QuestionType": {"enum": ["choice", "score", "noul"]},
+    "Question": {"oneOf": [{"$ref": "#/$defs/ChoiceQuestion"}, {"$ref": "#/$defs/ScoreQuestion"},
+                           {"$ref": "#/$defs/NoulQuestion"}]},
+    "ChoiceQuestion": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "instructions", "criteria"],
+      "properties": {
+        "type": {"const": "choice"},
+        "instructions": {"type": "string", "minLength": 1},
+        "criteria": {"type": "object", "additionalProperties": {"type": "string"}, "minProperties": 2,
+                     "maxProperties": 100, "description": "Option label -> what the option means."}
+      }
+    },
+    "ScoreQuestion": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "instructions", "criteria"],
+      "properties": {
+        "type": {"const": "score"},
+        "instructions": {"type": "string", "minLength": 1},
+        "criteria": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 2, "maxItems": 32,
+                     "description": "Levels from lowest to highest, conventionally 'name: meaning'."}
+      }
+    },
+    "NoulQuestion": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "instructions"],
+      "properties": {
+        "type": {"const": "noul"},
+        "instructions": {"type": "string", "minLength": 1},
+        "criteria": {"$ref": "#/$defs/NoulText", "description": "What false and true mean (optional)."},
+        "labels": {"$ref": "#/$defs/NoulText", "description": "Words shown to the model instead of false/true (optional)."}
+      }
+    },
+    "NoulText": {
+      "type": "object", "additionalProperties": false, "required": ["false", "true"],
+      "properties": {"false": {"type": "string"}, "true": {"type": "string"}}
+    },
+    "QuestionSet": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "version", "description", "state_key", "classifiable", "questions", "thresholds"],
+      "description": "One schemas/*.json file, as the hook and the MCP tools use it.",
+      "properties": {
+        "name": {"type": "string"},
+        "version": {"type": "integer"},
+        "description": {"type": "string"},
+        "state_key": {"type": "string", "description": "Key the connector puts the text under in the state."},
+        "classifiable": {"type": "boolean", "description": "Usable by laya_classify (one question named like the set)."},
+        "questions": {"type": "object", "additionalProperties": {"$ref": "#/$defs/Question"}},
+        "thresholds": {"type": "object", "additionalProperties": {"type": "number"}}
+      }
+    },
+    "QuestionSetList": {"type": "array", "items": {"$ref": "#/$defs/QuestionSet"},
+                        "description": "GET /api/question-sets."}
+  }
+}

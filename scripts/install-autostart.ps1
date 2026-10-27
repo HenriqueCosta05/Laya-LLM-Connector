@@ -1,14 +1,19 @@
 # Register (or with -Uninstall remove) a Windows logon task that runs
-# scripts/autostart.sh inside WSL, so the Laya daemon is up before Claude Code starts.
+# scripts/autostart.sh inside WSL, so the Laya daemon is up before Claude Code starts and the
+# local portal is served. Also adds a 'Laya Portal' Start Menu shortcut to it (skip it with -NoShortcut).
 # Usage, from Windows or from WSL via powershell.exe:
-#   powershell -ExecutionPolicy ByPass -File scripts\install-autostart.ps1 [-Distro Ubuntu] [-Repo /home/me/laya] [-Uninstall]
-param([string]$Distro, [string]$Repo, [switch]$Uninstall)
+#   powershell -ExecutionPolicy ByPass -File scripts\install-autostart.ps1 [-Distro Ubuntu] [-Repo /home/me/laya] [-PortalPort 8765] [-NoShortcut] [-Uninstall]
+param([string]$Distro, [string]$Repo, [int]$PortalPort = 8765, [switch]$NoShortcut, [switch]$Uninstall)
 $ErrorActionPreference = 'Stop'
 $TaskName = 'Laya Connector'
+$Programs = [Environment]::GetFolderPath('Programs')
+$Shortcut = Join-Path $Programs 'Laya Portal.url'
+$OldShortcut = Join-Path $Programs 'Laya Dashboard.url'  # pointed at the retired static dashboard
 
 if ($Uninstall) {
     Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
-    Write-Host "removed task '$TaskName'"
+    Remove-Item -LiteralPath $Shortcut, $OldShortcut -ErrorAction SilentlyContinue
+    Write-Host "removed task '$TaskName' and the portal shortcut"
     exit 0
 }
 
@@ -33,4 +38,12 @@ $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" 
 Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings `
     -Principal $principal -Description 'Starts the Laya daemon in WSL for Claude Code' -Force | Out-Null
 Write-Host "registered task '$TaskName': wsl -d $Distro, $Repo/scripts/autostart.sh at logon"
+
+# The portal listens on 127.0.0.1 inside WSL; WSL forwards Windows' localhost to it.
+Remove-Item -LiteralPath $OldShortcut -ErrorAction SilentlyContinue
+if (-not $NoShortcut) {
+    $uri = "http://localhost:$PortalPort/"
+    Set-Content -LiteralPath $Shortcut -Encoding ASCII -Value "[InternetShortcut]`r`nURL=$uri`r`n"
+    Write-Host "portal shortcut: Start Menu > Laya Portal ($uri)"
+}
 Write-Host "start it now with: Start-ScheduledTask -TaskName '$TaskName'"

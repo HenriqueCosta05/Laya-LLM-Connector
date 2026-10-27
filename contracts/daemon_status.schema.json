@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DaemonStatus",
+  "description": "GET /api/daemon: whether the Laya daemon answers /health, as seen by the portal.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["state", "detail", "url"],
+  "properties": {
+    "state": {"$ref": "#/$defs/DaemonState"},
+    "detail": {"type": ["string", "null"], "description": "Why the daemon is not ok; null when it is."},
+    "url": {"type": "string", "description": "Daemon URL from laya-connector.toml."}
+  },
+  "$defs": {
+    "DaemonState": {"enum": ["ok", "auth", "http", "timeout", "unavailable"],
+                    "description": "ok, or the DaemonError kind raised by the client."}
+  }
+}

@@ -5,3 +5,7 @@ laya-connector.local.toml
 __pycache__/
 *.pyc
 .pytest_cache/
+node_modules/
+apps/*/dist/
+.screenshots/
+.coverage

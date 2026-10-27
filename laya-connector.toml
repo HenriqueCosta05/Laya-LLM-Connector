@@ -23,3 +23,6 @@ timeout_per_item = 1.0
 [log]
 enabled = true
 store_prompt = true
+
+[portal]
+port = 8765         # always bound to 127.0.0.1; see src/laya_connector/portal.py

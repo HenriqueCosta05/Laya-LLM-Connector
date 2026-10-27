@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Summary",
+  "description": "GET /api/summary: the shadow log summarized by laya_connector.metrics.snapshot.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["total", "bad_lines", "first", "last", "sessions", "actions", "latency", "daily", "tiers", "questions",
+               "training", "secrets", "errors", "low_examples", "series", "recent", "generated"],
+  "properties": {
+    "total": {"type": "integer"},
+    "bad_lines": {"type": "integer", "description": "Unreadable log lines that were skipped."},
+    "first": {"type": ["string", "null"], "description": "ISO timestamp of the oldest record."},
+    "last": {"type": ["string", "null"], "description": "ISO timestamp of the newest record."},
+    "sessions": {"type": "integer"},
+    "actions": {"type": "array", "items": {"$ref": "#/$defs/Count"},
+                "description": "Every KnownAction in order (zeros included), then unknown actions found in the log."},
+    "latency": {"$ref": "#/$defs/Latency"},
+    "daily": {"type": "array", "items": {"$ref": "#/$defs/Day"}},
+    "tiers": {"type": "array", "items": {"$ref": "#/$defs/TierCount"}},
+    "questions": {"type": "object", "additionalProperties": {"$ref": "#/$defs/QuestionStats"},
+                  "description": "Per hook question id."},
+    "training": {"$ref": "#/$defs/Training"},
+    "secrets": {"type": "array", "items": {"$ref": "#/$defs/Count"}, "description": "Secret kinds, most common first."},
+    "errors": {"type": "array", "items": {"$ref": "#/$defs/Count"}, "description": "fail_open errors, most common first."},
+    "low_examples": {"type": "array", "items": {"$ref": "#/$defs/LowExample"}, "description": "Newest first."},
+    "series": {"type": "array", "items": {"$ref": "#/$defs/Point"}, "description": "Every record, oldest first."},
+    "recent": {"type": "array", "items": {"$ref": "#/$defs/Recent"}, "description": "Newest first."},
+    "generated": {"type": "string", "description": "ISO timestamp of when the summary was taken."}
+  },
+  "$defs": {
+    "KnownAction": {"enum": ["inject", "warn", "skip", "block", "fail_open"]},
+    "Tier": {"enum": ["small", "mid", "frontier"]},
+    "Count": {"type": "array", "prefixItems": [{"type": "string"}, {"type": "integer"}], "items": false,
+              "minItems": 2, "description": "[label, count]"},
+    "TierCount": {"type": "array", "prefixItems": [{"$ref": "#/$defs/Tier"}, {"type": "integer"}], "items": false,
+                  "minItems": 2},
+    "Bucket": {"type": "array", "prefixItems": [{"type": ["integer", "null"]}, {"type": "integer"}], "items": false,
+               "minItems": 2, "description": "[upper bound in ms (null = above the last bound), count]"},
+    "LowQuestion": {"type": "array", "prefixItems": [{"type": "string"}, {"type": "string"}, {"type": "number"}],
+                    "items": false, "minItems": 3, "description": "[question id, label, confidence]"},
+    "Latency": {
+      "type": "object", "additionalProperties": false,
+      "required": ["n", "timeout_ms", "p50", "p90", "p99", "max", "over_timeout", "histogram"],
+      "properties": {
+        "n": {"type": "integer"},
+        "timeout_ms": {"type": "number"},
+        "p50": {"type": ["number", "null"]},
+        "p90": {"type": ["number", "null"]},
+        "p99": {"type": ["number", "null"]},
+        "max": {"type": ["number", "null"]},
+        "over_timeout": {"type": "integer"},
+        "histogram": {"type": "array", "items": {"$ref": "#/$defs/Bucket"}}
+      }
+    },
+    "Day": {
+      "type": "object", "additionalProperties": false,
+      "required": ["day", "total", "classified", "fail_open", "p50"],
+      "properties": {
+        "day": {"type": "string", "description": "YYYY-MM-DD"},
+        "total": {"type": "integer"},
+        "classified": {"type": "integer"},
+        "fail_open": {"type": "integer"},
+        "p50": {"type": ["number", "null"]}
+      }
+    },
+    "QuestionStats": {
+      "type": "object", "additionalProperties": false,
+      "required": ["n", "low", "mean_confidence", "labels"],
+      "properties": {
+        "n": {"type": "integer"},
+        "low": {"type": "integer"},
+        "mean_confidence": {"type": ["number", "null"]},
+        "labels": {"type": "array", "items": {"$ref": "#/$defs/Count"}}
+      }
+    },
+    "Training": {
+      "type": "object", "additionalProperties": false,
+      "required": ["classified", "unique_prompts", "with_low"],
+      "properties": {
+        "classified": {"type": "integer"},
+        "unique_prompts": {"type": "integer"},
+        "with_low": {"type": "integer"}
+      }
+    },
+    "LowExample": {
+      "type": "object", "additionalProperties": false,
+      "required": ["ts", "excerpt", "low"],
+      "properties": {
+        "ts": {"type": "string"},
+        "excerpt": {"type": ["string", "null"], "description": "Masked and truncated prompt."},
+        "low": {"type": "array", "items": {"$ref": "#/$defs/LowQuestion"}}
+      }
+    },
+    "Point": {
+      "type": "object", "additionalProperties": false,
+      "required": ["ts", "action", "latency_ms"],
+      "properties": {
+        "ts": {"type": "string"},
+        "action": {"type": "string"},
+        "latency_ms": {"type": ["number", "null"]}
+      }
+    },
+    "Recent": {
+      "type": "object", "additionalProperties": false,
+      "required": ["ts", "action", "latency_ms", "tier", "excerpt"],
+      "properties": {
+        "ts": {"type": "string"},
+        "action": {"type": "string"},
+        "latency_ms": {"type": ["number", "null"]},
+        "tier": {"type": ["string", "null"]},
+        "excerpt": {"type": ["string", "null"], "description": "Masked and truncated prompt."}
+      }
+    }
+  }
+}

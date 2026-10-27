@@ -1,4 +1,4 @@
-# Laya ↔ Claude Code Connector
+# Laya + Claude Code Connector
 
 Gateway entre o [Laya](https://github.com/NandhaKishorM/laya), um motor de decisão local que não gera texto, e o Claude Code. Os resultados chegam ao Claude no menor número de tokens possível:
 
@@ -12,7 +12,7 @@ Gateway entre o [Laya](https://github.com/NandhaKishorM/laya), um motor de decis
 
 ## Instalação
 ```bash
-git clone <este repositório> && cd <pasta>
+git clone https://github.com/HenriqueCosta05/Laya-LLM-Connector.git && cd ./Laya-LLM-Connector
 uv run --script bin/laya_setup.py        # venv do daemon, torch (GPU→CPU), laya, chave, checkpoint
 uv run --script bin/laya_daemon.py start
 uv run --script bin/laya_doctor.py       # confere daemon, auth e latência
@@ -46,15 +46,25 @@ Cria a tarefa agendada `Laya Connector`, que no logon roda `scripts/autostart.sh
 ## Comandos do daemon
 `uv run --script bin/laya_daemon.py start | stop | status | logs`
 
-## Dashboard de desempenho
+## Portal local
 ```bash
-uv run --script bin/laya_dashboard.py          # grava .laya-connector/dashboard.html
-uv run --script bin/laya_dashboard.py --open   # e abre no navegador padrão
+pnpm install && pnpm build                 # uma vez (e depois de atualizar): constrói apps/web
+uv run --script bin/laya_portal.py --open  # http://localhost:8765
 ```
-Lê `.laya-connector/logs/*.jsonl` e gera um HTML autocontido, sem rede: latência contra o timeout do hook, `fail_open`, bloqueios, tier sugerido, confiança por pergunta e os prompts de baixa confiança candidatos a fine-tuning. Os prompts aparecem mascarados e truncados. No Windows com o projeto no WSL, abra `\\wsl.localhost\Ubuntu\<caminho>\.laya-connector\dashboard.html`. As chamadas MCP não são registradas no log e por isso não aparecem no painel.
+Duas telas:
+- **Desempenho**: a saúde do hook e a prontidão para fine-tuning a partir de `.laya-connector/logs/*.jsonl` (latência contra o timeout, `fail_open`, bloqueios, tier sugerido, confiança por pergunta e os prompts de baixa confiança), mais o estado do daemon. Atualiza sozinha. Os prompts aparecem mascarados e truncados. As chamadas MCP não são registradas no log e por isso não aparecem.
+- **Perguntas**: monte um pedido tipado (state em texto ou JSON + perguntas `choice`, `score` e `noul` com critérios e limiar de confiança), envie ao Laya e veja cada resposta com a confiança e a probabilidade de cada opção. Parte de um conjunto de `schemas/*.json` (o texto vai sob o `state_key`, como no hook) ou de um JSON colado no formato de `/v1/systemone` (`{ state, questions }`; o `model` é ignorado). A confiança é a mesma `answer_confidence` que o hook e o MCP usam. Nada vai para o log; o rascunho fica só no navegador.
+
+O portal escuta **só em `127.0.0.1`** (porta em `[portal] port`), recusa `Host` desconhecido (proteção contra DNS rebinding) e não envia CORS. O único `POST` (`/api/ask`) não grava nada, exige `application/json` e recusa `Origin` de outro site, para que uma página qualquer não use o seu Laya. Com a tarefa de logon instalada, `autostart.sh` o inicia (e constrói o app se faltar o build), e o instalador cria o atalho **Laya Portal** no Menu Iniciar (`-NoShortcut` pula). Log em `.laya-connector/logs/portal.log`.
+
+Estrutura:
+- `contracts/*.schema.json`: contrato da API (fonte da verdade). `uv run --script bin/laya_contracts.py` gera `packages/contracts/src/api.gen.ts` e, a partir do `DESIGN.md`, `packages/tokens/src/tokens.gen.ts`. Os testes Python validam as respostas contra os schemas e falham se o código gerado estiver desatualizado.
+- `packages/contracts`: tipos, cliente HTTP e regras de apresentação (graus, tons, formatação pt-BR) compartilhados entre clientes.
+- `packages/tokens`: design tokens do `DESIGN.md`, usados no tema MUI.
+- `apps/web`: TanStack Start (modo SPA) + rsbuild + MUI. `pnpm dev` abre em `http://127.0.0.1:3000` com `/api` encaminhado ao portal.
 
 ## Testes
-`uv run pytest`: rodam sem modelo e sem rede.
+`uv run pytest`: rodam sem modelo e sem rede. `pnpm check`: contratos atualizados, tipos, lint e formatação do web.
 
 ## Limitações
 - Sem fine-tuning, os rótulos de tarefa e risco são aproximados. A linha `[laya]` é só uma dica, e o log em `.laya-connector/logs/` serve para treinar um checkpoint depois.

@@ -1,0 +1,17 @@
+{
+  "name": "@laya/contracts",
+  "private": true,
+  "type": "module",
+  "description": "Portal API types generated from contracts/*.schema.json, plus the shared client and domain helpers.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.2",
+    "@types/node": "^22.10.2"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AskResult",
+  "description": "POST /api/ask answer: Laya's answers read the way the hook and the MCP tools read them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["answers", "model", "latency_ms", "usage"],
+  "properties": {
+    "answers": {"type": "object", "additionalProperties": {"$ref": "#/$defs/Answer"},
+                "description": "Question id -> answer, in the order the questions were sent."},
+    "model": {"type": "string", "description": "Checkpoint that answered."},
+    "latency_ms": {"type": "number", "description": "Round trip from the portal to the daemon."},
+    "usage": {"$ref": "#/$defs/AskUsage"}
+  },
+  "$defs": {
+    "Probability": {"type": "array", "prefixItems": [{"type": "string"}, {"type": "number"}], "items": false,
+                    "minItems": 2, "description": "[option, probability]"},
+    "Answer": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "label", "value", "confidence", "threshold", "low", "runner_up", "probabilities"],
+      "properties": {
+        "type": {"enum": ["choice", "score", "noul"]},
+        "label": {"type": "string", "description": "Chosen option; the level name for score; true/false for noul."},
+        "value": {"type": "number", "description": "Top probability (choice), expected level 0..1 (score), P(true) (noul)."},
+        "confidence": {"type": "number", "description": "Laya's answer_confidence."},
+        "threshold": {"type": "number"},
+        "low": {"type": "boolean", "description": "confidence < threshold: check it yourself."},
+        "runner_up": {"oneOf": [{"$ref": "#/$defs/Probability"}, {"type": "null"}]},
+        "probabilities": {"type": "array", "items": {"$ref": "#/$defs/Probability"},
+                          "description": "Every option, most likely first. Score options are full level texts."}
+      }
+    },
+    "AskUsage": {
+      "type": "object", "additionalProperties": false,
+      "required": ["state_tokens", "truncated", "truncated_questions"],
+      "properties": {
+        "state_tokens": {"type": ["integer", "null"]},
+        "truncated": {"type": "boolean", "description": "The model did not see the whole state."},
+        "truncated_questions": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

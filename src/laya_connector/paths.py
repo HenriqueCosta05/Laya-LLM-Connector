@@ -57,6 +57,16 @@ def _is_binary(path: Path) -> bool:
         return b"\0" in handle.read(8192)
 
 
+def _glob(root: Path, pattern: str) -> list[Path] | None:
+    """Sorted matches of a pattern that stays inside root; None when it is refused or malformed."""
+    if _unsafe_pattern(pattern):
+        return None
+    try:
+        return sorted(root.glob(pattern))
+    except (ValueError, NotImplementedError, OSError):
+        return None
+
+
 def collect_paths(root: Path, patterns: list[str], max_items: int, max_chars: int) -> tuple[list[Item], int]:
     """Glob files under root. Matches inside hidden dirs, __pycache__ or node_modules are ignored
     silently (so a pattern aimed at a root dotfile such as .gitignore matches nothing). Once max_items
@@ -65,12 +75,8 @@ def collect_paths(root: Path, patterns: list[str], max_items: int, max_chars: in
     seen: set[str] = set()
     skipped = 0
     for pattern in patterns:
-        if _unsafe_pattern(pattern):
-            skipped += 1
-            continue
-        try:
-            matches = sorted(root.glob(pattern))
-        except (ValueError, NotImplementedError, OSError):
+        matches = _glob(root, pattern)
+        if matches is None:
             skipped += 1
             continue
         for path in matches:
@@ -88,7 +94,7 @@ def collect_paths(root: Path, patterns: list[str], max_items: int, max_chars: in
                     continue
                 if rel in seen:
                     continue
-                text =path.read_text(encoding="utf-8", errors="replace")
+                text = path.read_text(encoding="utf-8", errors="replace")
             except OSError:
                 skipped += 1
                 continue

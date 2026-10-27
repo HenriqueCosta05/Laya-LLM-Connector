@@ -1,0 +1,15 @@
+{
+  "name": "@laya/tokens",
+  "private": true,
+  "type": "module",
+  "description": "Design tokens generated from DESIGN.md, consumed by the web theme and the mobile styles.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.2"
+  }
+}

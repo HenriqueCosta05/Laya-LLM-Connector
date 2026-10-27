@@ -34,6 +34,7 @@ class Config:
     mcp_timeout_per_item: float = 1.0
     log_enabled: bool = True
     log_store_prompt: bool = True
+    portal_port: int = 8765
 
     @property
     def state_dir(self) -> Path:
@@ -73,6 +74,7 @@ _KEYS = {
     ("mcp", "timeout_per_item"): "mcp_timeout_per_item",
     ("log", "enabled"): "log_enabled",
     ("log", "store_prompt"): "log_store_prompt",
+    ("portal", "port"): "portal_port",
     ("secrets", "remote_key"): "remote_key",
 }
 _ENV = {

@@ -39,20 +39,9 @@ def setup(cfg: config.Config, runner=subprocess.run, uv: str = "uv", say=print) 
     if not python.exists() and not step("create .venv-daemon",
                                         [uv, "venv", ".venv-daemon", "--python", DAEMON_PYTHON]):
         return 1
-    if not step("install torch (auto backend)",
-                [uv, "pip", "install", "--python", str(python), "--torch-backend=auto", "torch"]):
-        return 1
-    device = probe()
+    device = _install_torch(cfg, step, probe, [uv, "pip", "install", "--python", str(python)], say)
     if device is None:
-        say("GPU probe failed; falling back to CPU torch")
-        if not step("install torch (cpu)", [uv, "pip", "install", "--python", str(python), "--torch-backend=cpu",
-                                            "--reinstall-package", "torch", "torch"]):
-            return 1
-        device = probe()
-        if device is None:
-            say("[!!] torch does not run on this host")
-            return 1
-        config.update_toml_file(cfg.local_path, "daemon", "device", "cpu")
+        return 1
     say(f"torch device: {device}")
     if not step(f"install {LAYA_REQUIREMENT}", [uv, "pip", "install", "--python", str(python), LAYA_REQUIREMENT]):
         return 1
@@ -74,6 +63,24 @@ def setup(cfg: config.Config, runner=subprocess.run, uv: str = "uv", say=print) 
         return 1
     say("setup complete: start the daemon with `uv run --script bin/laya_daemon.py start`")
     return 0
+
+
+def _install_torch(cfg: config.Config, step, probe, pip: list[str], say) -> str | None:
+    """The device torch runs on: the auto backend first, CPU torch (pinned in local.toml) if that fails."""
+    if not step("install torch (auto backend)", [*pip, "--torch-backend=auto", "torch"]):
+        return None
+    device = probe()
+    if device is not None:
+        return device
+    say("GPU probe failed; falling back to CPU torch")
+    if not step("install torch (cpu)", [*pip, "--torch-backend=cpu", "--reinstall-package", "torch", "torch"]):
+        return None
+    device = probe()
+    if device is None:
+        say("[!!] torch does not run on this host")
+        return None
+    config.update_toml_file(cfg.local_path, "daemon", "device", "cpu")
+    return device
 
 
 def _create_private(path) -> None:

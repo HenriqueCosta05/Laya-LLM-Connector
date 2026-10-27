@@ -1,0 +1,18 @@
+{
+  "name": "laya-connector-portal",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "contracts": "uv run --script bin/laya_contracts.py",
+    "contracts:check": "uv run --script bin/laya_contracts.py --check",
+    "dev": "uv run --script bin/laya_portal.py && pnpm --filter @laya/web dev",
+    "build": "pnpm contracts:check && pnpm --filter @laya/web build",
+    "check": "pnpm contracts:check && pnpm -r typecheck && pnpm -r test && pnpm --filter @laya/web lint && pnpm --filter @laya/web check",
+    "portal": "uv run --script bin/laya_portal.py"
+    
+  }
+}
