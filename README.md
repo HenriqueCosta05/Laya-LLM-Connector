@@ -1,72 +1,97 @@
-# Laya + Claude Code Connector
+<h1 align="center">Laya + Claude Code Connector</h1>
+<h3 align="center">Proof of concept that connects the local Laya decision model to Claude Code</h3>
 
-Gateway entre o [Laya](https://github.com/NandhaKishorM/laya), um motor de decisão local que não gera texto, e o Claude Code. Os resultados chegam ao Claude no menor número de tokens possível:
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React" />
+  <img src="https://img.shields.io/badge/Rsbuild-F97316?style=for-the-badge" alt="Rsbuild" />
+  <img src="https://img.shields.io/badge/Material_UI-007FFF?style=for-the-badge&logo=mui&logoColor=white" alt="Material UI" />
+  <img src="https://img.shields.io/badge/TanStack_Start-20232A?style=for-the-badge&logo=reactquery&logoColor=white" alt="TanStack Start" />
+</p>
 
-- **Hook `UserPromptSubmit`**: a cada prompt, faz uma chamada ao Laya e injeta uma linha como `[laya] task=refactor .82 | risk=cross-module | repo_ctx`. Bloqueia prompts com segredos colados e mostra avisos ou sugestões de modelo só para você.
-- **Servidor MCP `laya`**: `laya_classify`, `laya_filter_sources` e `laya_check_claim` classificam itens em lote. Você passa *caminhos* em vez de colar conteúdo, e a resposta vem em texto compacto.
-- **Daemon local**: o servidor oficial do Laya com autenticação por origem. A própria máquina acessa sem chave; qualquer outra origem precisa de `Authorization: Bearer <remote_key>`.
+[Laya](https://github.com/NandhaKishorM/laya) is a local decision engine that does not generate text. This connector lets Claude Code use it while spending as few tokens as possible:
 
-## Requisitos
+- **`UserPromptSubmit` hook**: calls Laya for each prompt and injects a line such as `[laya] task=refactor .82 | risk=cross-module | repo_ctx`. It blocks prompts with pasted secrets and shows warnings or model suggestions only to you. If the daemon is slow or down, it injects nothing.
+- **`laya` MCP server**: `laya_classify`, `laya_filter_sources` and `laya_check_claim` work on batches. You pass file *paths* instead of pasting content.
+- **Local daemon**: the official Laya server with bearer authentication.
+
+## How it works
+
+![Claude Code calls a hook and an MCP server, which ask the local Laya daemon](.github/assets/connector.svg)
+
+## Requirements
+
 - [`uv`](https://docs.astral.sh/uv/getting-started/installation/)
-- ~2 GB de RAM livres e ~1,5 GB de disco para o checkpoint `laya-multilingual`. GPU é opcional.
+- About 2 GB of free RAM and 1.5 GB of disk for the `multilingual` checkpoint. A GPU is optional.
 
-## Instalação
+## Install
+
 ```bash
-git clone https://github.com/HenriqueCosta05/Laya-LLM-Connector.git && cd ./Laya-LLM-Connector
-uv run --script bin/laya_setup.py        # venv do daemon, torch (GPU→CPU), laya, chave, checkpoint
+git clone https://github.com/HenriqueCosta05/Laya-LLM-Connector.git && cd Laya-LLM-Connector
+uv run --script bin/laya_setup.py        # daemon venv, torch, laya, key, checkpoint
 uv run --script bin/laya_daemon.py start
-uv run --script bin/laya_doctor.py       # confere daemon, auth e latência
+uv run --script bin/laya_doctor.py       # checks daemon, auth and latency
 ```
-Ou tudo de uma vez, instalando o `uv` se faltar:
+
+Or in one step, installing `uv` if it is missing:
+
 ```bash
-sh scripts/setup.sh                      # Linux, WSL ou macOS (--no-start só prepara)
+sh scripts/setup.sh                      # Linux, WSL or macOS (--no-start only prepares)
 ```
+
 ```powershell
-powershell -ExecutionPolicy ByPass -File scripts\setup.ps1          # Windows: só instala o uv (para hook e MCP)
-powershell -ExecutionPolicy ByPass -File scripts\setup.ps1 -Daemon  # Windows hospedando o daemon
+powershell -ExecutionPolicy ByPass -File scripts\setup.ps1          # Windows: installs uv only (hook and MCP)
+powershell -ExecutionPolicy ByPass -File scripts\setup.ps1 -Daemon  # Windows hosting the daemon
 ```
-Depois abra a pasta no Claude Code. Ele lê `.claude/settings.json` (o hook) e `.mcp.json` (o servidor MCP) e pede sua aprovação na primeira vez.
 
-**Claude Code no Windows com o projeto no WSL:** rode setup e daemon *dentro* do WSL. O Claude Code no Windows acessa o daemon por `localhost`.
+Then open the folder in Claude Code. It reads `.claude/settings.json` (the hook) and `.mcp.json` (the MCP server) and asks for approval the first time.
 
-> **Atenção (WSL):** por padrão o daemon confia no gateway do WSL (faixa `172.16.0.0/12`) para que o Windows o acesse sem chave. Com `netsh portproxy` no Windows ou rede WSL no modo *mirrored*, o tráfego externo chega com a origem do gateway e **ignora a `remote_key`**. Nesse caso defina `[daemon] trust_wsl_gateway = false` em `laya-connector.local.toml`.
+**Claude Code on Windows with the project in WSL:** run setup and the daemon inside WSL; Windows reaches it through `localhost`.
 
-### Iniciar com o Windows e usar em todo projeto
+### Authentication
+
+By default `require_key = true`, so every request needs `Authorization: Bearer <remote_key>`, including requests from the same machine. If you set it to `false`, local origins are trusted without a key, and with `trust_wsl_gateway = true` that includes the WSL gateway range `172.16.0.0/12`. Behind `netsh portproxy` or mirrored WSL networking, external traffic arrives from that range and would skip the key.
+
+### Start with Windows and use in every project
+
 ```powershell
-powershell -ExecutionPolicy ByPass -File \\wsl.localhost\Ubuntu\<caminho>\scripts\install-autostart.ps1   # -Uninstall remove
+powershell -ExecutionPolicy ByPass -File \\wsl.localhost\Ubuntu\<path>\scripts\install-autostart.ps1   # -Uninstall removes it
 ```
-Cria a tarefa agendada `Laya Connector`, que no logon roda `scripts/autostart.sh` dentro do WSL: executa o `setup.sh` (log em `.laya-connector/logs/autostart.log`) e mantém o WSL aberto para o daemon não ser encerrado por ociosidade. Para ter o Laya fora deste repositório, registre o hook com `--global` (ele fica em silêncio aqui, onde o hook do projeto já roda) e o servidor MCP em escopo de usuário. As ferramentas MCP leem caminhos relativos ao projeto aberto no Claude Code.
 
-## Configuração
-- `laya-connector.toml`: padrões portáveis (versionado).
-- `laya-connector.local.toml`: ajustes desta máquina, por exemplo `[daemon] device = "cpu"` ou `url` de um daemon remoto (ignorado pelo git).
-- `.laya-connector/secrets.toml`: `remote_key` gerada pelo setup (ignorado pelo git). Clientes remotos usam a mesma chave em `[secrets] remote_key`.
-- `schemas/*.json`: as perguntas enviadas ao Laya. Edite `schemas/hook.json` para reduzir a latência do hook.
+This creates the scheduled task `Laya Connector`, which runs `scripts/autostart.sh` inside WSL at logon (log in `.laya-connector/logs/autostart.log`). To use Laya outside this repository, register the hook manually with `--global` and the MCP server at user scope. MCP tools read paths relative to the project open in Claude Code.
 
-## Comandos do daemon
-`uv run --script bin/laya_daemon.py start | stop | status | logs`
+## Configuration
 
-## Portal local
+- `laya-connector.toml`: portable defaults (versioned).
+- `laya-connector.local.toml`: settings for this machine, such as `[daemon] device = "cpu"` or the `url` of a remote daemon (ignored by git).
+- `.laya-connector/secrets.toml`: the `remote_key` generated by setup (ignored by git). Remote clients use the same key in `[secrets] remote_key`.
+- `schemas/*.json`: the questions sent to Laya. Edit `schemas/hook.json` to reduce hook latency.
+
+Daemon commands: `uv run --script bin/laya_daemon.py start | stop | status | logs`
+
+## Local portal
+
 ```bash
-pnpm install && pnpm build                 # uma vez (e depois de atualizar): constrói apps/web
+pnpm install && pnpm build                 # once, and after updating
 uv run --script bin/laya_portal.py --open  # http://localhost:8765
 ```
-Duas telas:
-- **Desempenho**: a saúde do hook e a prontidão para fine-tuning a partir de `.laya-connector/logs/*.jsonl` (latência contra o timeout, `fail_open`, bloqueios, tier sugerido, confiança por pergunta e os prompts de baixa confiança), mais o estado do daemon. Atualiza sozinha. Os prompts aparecem mascarados e truncados. As chamadas MCP não são registradas no log e por isso não aparecem.
-- **Perguntas**: monte um pedido tipado (state em texto ou JSON + perguntas `choice`, `score` e `noul` com critérios e limiar de confiança), envie ao Laya e veja cada resposta com a confiança e a probabilidade de cada opção. Parte de um conjunto de `schemas/*.json` (o texto vai sob o `state_key`, como no hook) ou de um JSON colado no formato de `/v1/systemone` (`{ state, questions }`; o `model` é ignorado). A confiança é a mesma `answer_confidence` que o hook e o MCP usam. Nada vai para o log; o rascunho fica só no navegador.
 
-O portal escuta **só em `127.0.0.1`** (porta em `[portal] port`), recusa `Host` desconhecido (proteção contra DNS rebinding) e não envia CORS. O único `POST` (`/api/ask`) não grava nada, exige `application/json` e recusa `Origin` de outro site, para que uma página qualquer não use o seu Laya. Com a tarefa de logon instalada, `autostart.sh` o inicia (e constrói o app se faltar o build), e o instalador cria o atalho **Laya Portal** no Menu Iniciar (`-NoShortcut` pula). Log em `.laya-connector/logs/portal.log`.
+The interface is in Portuguese and has two screens:
 
-Estrutura:
-- `contracts/*.schema.json`: contrato da API (fonte da verdade). `uv run --script bin/laya_contracts.py` gera `packages/contracts/src/api.gen.ts` e, a partir do `DESIGN.md`, `packages/tokens/src/tokens.gen.ts`. Os testes Python validam as respostas contra os schemas e falham se o código gerado estiver desatualizado.
-- `packages/contracts`: tipos, cliente HTTP e regras de apresentação (graus, tons, formatação pt-BR) compartilhados entre clientes.
-- `packages/tokens`: design tokens do `DESIGN.md`, usados no tema MUI.
-- `apps/web`: TanStack Start (modo SPA) + rsbuild + MUI. `pnpm dev` abre em `http://127.0.0.1:3000` com `/api` encaminhado ao portal.
+- **Performance**: hook health and fine-tuning readiness from `.laya-connector/logs/*.jsonl`, plus daemon state. Prompts are masked and truncated. MCP calls are not logged.
+- **Questions**: build a typed request, send it to Laya and see each answer with its confidence and option probabilities. Nothing is logged.
 
-## Testes
-`uv run pytest`: rodam sem modelo e sem rede. `pnpm check`: contratos atualizados, tipos, lint e formatação do web.
+The portal listens only on `127.0.0.1`, rejects unknown `Host` headers, sends no CORS headers, and refuses a foreign `Origin` on its only `POST`.
 
-## Limitações
-- Sem fine-tuning, os rótulos de tarefa e risco são aproximados. A linha `[laya]` é só uma dica, e o log em `.laya-connector/logs/` serve para treinar um checkpoint depois.
-- O guard do Laya é fraco contra injeção embutida em documentos. Segredos são detectados por regex, sem depender do modelo.
-- Em CPU, se o hook passar do timeout ele simplesmente não injeta nada. Use o `doctor` para medir.
+Layout: `contracts/` (API schema, source of truth), `packages/contracts` and `packages/tokens` (generated types and design tokens), `apps/web` (TanStack Start SPA, rsbuild, MUI). For web development run `uv run --script bin/laya_portal.py` in one terminal and `pnpm --filter @laya/web dev` in another (http://127.0.0.1:3000); the root `pnpm dev` waits on the portal and never starts the web server.
+
+## Tests
+
+`uv run pytest` runs without the model or network. `pnpm check` checks contracts, types, lint and formatting.
+
+## Limitations
+
+- Without fine-tuning, task and risk labels are approximate. Treat the `[laya]` line as a hint.
+- Laya's guard is weak against prompt injection hidden in documents. Secrets are detected by regular expressions, not by the model.
+- On CPU, the hook may exceed its timeout and inject nothing. Use the doctor script to measure.
