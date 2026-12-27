@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 336" width="880" height="336" role="img" aria-labelledby="connector-title connector-desc">
+<title id="connector-title">How Claude Code reaches Laya</title>
+<desc id="connector-desc">Claude Code calls a prompt hook and an MCP server, both of which ask a local Laya daemon; a local portal shows the daemon state and lets you try questions.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#94a3b8"/></marker><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#93c5fd"/></marker></defs>
+<rect width="880" height="336" rx="12" fill="#0b1220"/>
+<text x="32" y="40" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="20" font-weight="600" fill="#f1f5f9">How Claude Code reaches Laya</text>
+<path d="M224 184 L236 184 Q244 184 244 176 L244 140 Q244 132 252 132 L264 132" fill="none" stroke="#93c5fd" stroke-width="1.5" marker-end="url(#f)"/>
+<path d="M224 208 L236 208 Q244 208 244 216 L244 252 Q244 260 252 260 L264 260" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M456 132 L468 132 Q476 132 476 140 L476 176 Q476 184 484 184 L496 184" fill="none" stroke="#93c5fd" stroke-width="1.5" marker-end="url(#f)"/>
+<path d="M456 260 L468 260 Q476 260 476 252 L476 216 Q476 208 484 208 L496 208" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M720 196 L688 196" fill="none" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="32" y="160" width="192" height="72" rx="8" fill="#1e3a8a" stroke="#3b82f6" stroke-width="1"/>
+<text x="128.0" y="192.0" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#f1f5f9" data-box="32,160,192,72">Claude Code</text>
+<text x="128.0" y="212.0" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#bfdbfe" data-box="32,160,192,72">prompt and tools</text>
+<rect x="264" y="96" width="192" height="72" rx="8" fill="#1e3a8a" stroke="#3b82f6" stroke-width="1"/>
+<text x="360.0" y="128.0" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#f1f5f9" data-box="264,96,192,72">Hook</text>
+<text x="360.0" y="148.0" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#bfdbfe" data-box="264,96,192,72">UserPromptSubmit</text>
+<rect x="264" y="224" width="192" height="72" rx="8" fill="#1e3a8a" stroke="#3b82f6" stroke-width="1"/>
+<text x="360.0" y="247.0" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#f1f5f9" data-box="264,224,192,72">MCP server</text>
+<text x="360.0" y="267.0" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#bfdbfe" data-box="264,224,192,72">classify, filter,</text>
+<text x="360.0" y="285.0" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#bfdbfe" data-box="264,224,192,72">check claim</text>
+<rect x="496" y="160" width="192" height="72" rx="8" fill="#1e40af" stroke="#93c5fd" stroke-width="2"/>
+<text x="592.0" y="183.0" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#f1f5f9" data-box="496,160,192,72">Laya daemon</text>
+<text x="592.0" y="203.0" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#bfdbfe" data-box="496,160,192,72">local model,</text>
+<text x="592.0" y="221.0" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#bfdbfe" data-box="496,160,192,72">bearer auth</text>
+<rect x="720" y="160" width="136" height="72" rx="8" fill="#1e3a8a" stroke="#3b82f6" stroke-width="1"/>
+<text x="788.0" y="192.0" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#f1f5f9" data-box="720,160,136,72">Portal</text>
+<text x="788.0" y="212.0" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#bfdbfe" data-box="720,160,136,72">127.0.0.1:8765</text>
+</svg>
